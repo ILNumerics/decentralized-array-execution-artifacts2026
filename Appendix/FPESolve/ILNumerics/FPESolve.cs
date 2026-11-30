@@ -61,7 +61,7 @@ void performMeasurements(string filename) {
     measure(filename, 2, () => FpeSolver.ParFor(N), reference);
 }
 
-void measure(string filename, double measureID, Func<RetArray<complex>> action, Array<complex> reference) {
+void measure(string filename, double measureID, Func<Array<complex>> action, Array<complex> reference) {
     double tol = 1e-10 * (double)maxall(abs(reference));
     void check(Array<complex> res) {
         double err = (double)maxall(abs(res - reference));
