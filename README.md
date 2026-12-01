@@ -63,8 +63,11 @@ The [Faster FFT](https://ilnumerics.net/Faster-Fast-Fourier-Transform.html) prog
 
 ### [FPESolve - Fokker-Planck Equation Solver](Appendix/FPESolve)
 A real-world application workload: 200 frequencies, each solving 31 `linsolve` on `[71 x 71]` complex matrices. The unchanged sequential loop compiled by [ILNumerics Accelerator (.NET)](https://ilnumerics.net/ilnumerics-accelerator-compiler.html) vs. the plain sequential loop vs. manual `Parallel.For`.
+
+The Accelerator runs the unchanged sequential loop **9.6x faster** than without it, on par with the hand-parallelized `Parallel.For` (10.0x), with less variation between samples (12-core Intel i7-12700K).
 </td>
     <td width="45%" valign="top" style="border:dashed brown 2px">
+<img src="Appendix/FPESolve/result_7.4.100/FPESolve.svg" alt="Fokker-Planck equation solver: sequential, ILNumerics Accelerator and manual Parallel.For" width="100%">
 </td>
   </tr>
 </table>

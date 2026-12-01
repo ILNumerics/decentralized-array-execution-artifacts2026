@@ -13,6 +13,25 @@ The benchmark compares three ways of executing the identical numerical code (see
 As in the original application, LAPACK is the managed implementation (`ILNumerics.F2NET.ManagedLAPACK`) and
 `Settings.MaxNumberThreads = 1`. The results of all variants are checked against the baseline.
 
+![FPESolve.svg](result_7.4.100/FPESolve.svg)
+
+Measurement `result_7.4.100/` (Windows 11, Intel Core i7-12700K, 12 cores / 20 threads, 64 GB RAM;
+ILNumerics 7.4.100, .NET 10; run from code, not in Docker; 5 s warm-up, 15 s measurement per variant),
+time per sample (one full application loop, 200 frequencies):
+
+| variant | samples | median [ms] | min [ms] | max [ms] | speed-up (median) |
+|---|---:|---:|---:|---:|---:|
+| sequential, no Accelerator | 6 | 2754 | 2724 | 2781 | 1.0x |
+| ILNumerics Accelerator, sequential | 53 | 287 | 270 | 306 | **9.6x** |
+| manual `Parallel.For` | 54 | 276 | 236 | 349 | **10.0x** |
+
+* The ILNumerics Accelerator runs the *unchanged* sequential loop 9.6x faster than without it. This is on par
+  with the loop parallelized by hand, which is only 4% faster in the median.
+* The Accelerator's samples vary less: 270–306 ms, against 236–349 ms for `Parallel.For`.
+* `Parallel.For` changes the code (the loop body becomes a lambda with its own `Scope`, writing into a
+  shared result buffer) and requires a loop body that is safe to run in parallel. The Accelerator reaches the
+  same speed from the sequential code, without changes.
+
 ## Benchmark Structure
 Everything is handled from `ILNumerics\FPESolve.csproj`. Each variant runs a 5 s warm-up and is then measured
 for 15 s. The time of each sample is written to `result\values.csv`; afterwards the plot is generated from it.
