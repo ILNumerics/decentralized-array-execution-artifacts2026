@@ -65,6 +65,7 @@ The [Faster FFT](https://ilnumerics.net/Faster-Fast-Fourier-Transform.html) prog
 A real-world application workload: 200 frequencies, each solving 31 `linsolve` on `[71 x 71]` complex matrices. The unchanged sequential loop compiled by [ILNumerics Accelerator (.NET)](https://ilnumerics.net/ilnumerics-accelerator-compiler.html) vs. the plain sequential loop vs. manual `Parallel.For`.
 </td>
     <td width="45%" valign="top" style="border:dashed brown 2px">
+<img src="Appendix/FPESolve/result_7.4.100/FPESolve.svg" alt="FPESolve performance: sequential loop, Parallel.For and ILNumerics Accelerator" width="100%">
 </td>
   </tr>
 </table>
