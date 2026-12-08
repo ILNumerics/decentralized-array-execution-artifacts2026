@@ -62,10 +62,10 @@ The [Faster FFT](https://ilnumerics.net/Faster-Fast-Fourier-Transform.html) prog
     <td width="55%" valign="top">
 
 ### [FPESolve - Fokker-Planck Equation Solver](Appendix/FPESolve)
-A real-world application workload: 200 frequencies, each solving 31 `linsolve` on `[71 x 71]` complex matrices. The unchanged sequential loop compiled by [ILNumerics Accelerator (.NET)](https://ilnumerics.net/ilnumerics-accelerator-compiler.html) vs. the plain sequential loop vs. manual `Parallel.For`. ILNumerics 7.4.102 with MKL (i7-12700K): Accelerator 265 ms, sequential 1387 ms, `Parallel.For` 1515 ms (median); [all results](Appendix/FPESolve#results-ilnumerics-74102).
+A real-world application workload: 200 frequencies, each solving 31 `linsolve` on `[71 x 71]` complex matrices. The unchanged sequential loop compiled by [ILNumerics Accelerator (.NET)](https://ilnumerics.net/ilnumerics-accelerator-compiler.html) vs. the plain sequential loop vs. manual `Parallel.For`. ILNumerics 7.4.102, i7-12700K, managed LAPACK (median): sequential 2773 ms, `Parallel.For` 264 ms, Accelerator host (DeviceID = 0) 266 ms, auto (DeviceID = null) 268 ms; [all results, also with MKL](Appendix/FPESolve#results-ilnumerics-74102).
 </td>
     <td width="45%" valign="top" style="border:dashed brown 2px">
-<img src="Appendix/FPESolve/result_7.4.102/ILN25_mkl/FPESolve.svg" alt="FPESolve performance: sequential loop, Parallel.For and ILNumerics Accelerator" width="100%">
+<img src="Appendix/FPESolve/result_7.4.102/ILN25_managed/FPESolve.svg" alt="FPESolve performance: sequential loop, Parallel.For and ILNumerics Accelerator" width="100%">
 </td>
   </tr>
 </table>

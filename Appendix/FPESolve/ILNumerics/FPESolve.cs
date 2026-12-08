@@ -39,7 +39,7 @@ if (LapackMode != "mkl") {
     ILMath.Lapack = new ILNumerics.F2NET.ManagedLAPACK();
     Settings.MaxNumberThreads = 1;
 }
-Console.WriteLine($"FPESolve: N = {N}, LAPACK: {LapackMode} ({ILMath.Lapack.GetType().Name}), CLR {Environment.Version}, variants {string.Join(",", Variants)}");
+Console.WriteLine($"FPESolve: N = {N}, LAPACK: {LapackMode} ({ILMath.Lapack.GetType().Name}), CLR {Environment.Version}, MKL threads thread local: {ILNumerics.Core.Native.AdaptiveBlasThreads.ThreadLocal}, variants {string.Join(",", Variants)}");
 
 if (!tryReadTimes(valuesFile, out Array<double> times)) {
     performMeasurements(valuesFile);
@@ -135,13 +135,13 @@ void draw() {
         new PlotCube(twoDMode: true) {
             new LinePlot(series(0), tag: $"ILNumerics v{ILNVersStr}, sequential, no Accelerator ", lineWidth: 3, markerStyle: MarkerStyle.Dot, lineColor: Color.Black, lineStyle: DashStyle.Dashed),
             new LinePlot(series(2), tag: "manual Parallel.For ", lineWidth: 3, markerStyle: MarkerStyle.Square, lineColor: Color.Blue, lineStyle: DashStyle.Solid),
-            new LinePlot(series(1), tag: $"ILNumerics Accelerator v{ILNVersStr}, sequential, host ", lineWidth: 3, markerStyle: MarkerStyle.Dot, lineColor: Color.Red, lineStyle: DashStyle.Solid),
+            new LinePlot(series(1), tag: $"ILNumerics Accelerator v{ILNVersStr}, sequential, host (DeviceID = 0) ", lineWidth: 3, markerStyle: MarkerStyle.Dot, lineColor: Color.Red, lineStyle: DashStyle.Solid),
             new Legend() { Location = new PointF(.9f, .88f), Anchor = new PointF(1, 1) }
         }
     };
     var pc = scene.First<PlotCube>();
     if (!isempty(times[times[full, 0] == 3.0, full])) {   // auto device selection measured
-        pc.Add(new LinePlot(series(3), tag: $"ILNumerics Accelerator v{ILNVersStr}, sequential, auto device ", lineWidth: 3, markerStyle: MarkerStyle.Diamond, lineColor: Color.DarkOrange, lineStyle: DashStyle.Solid));
+        pc.Add(new LinePlot(series(3), tag: $"ILNumerics Accelerator v{ILNVersStr}, sequential, auto (DeviceID = null) ", lineWidth: 3, markerStyle: MarkerStyle.Diamond, lineColor: Color.DarkOrange, lineStyle: DashStyle.Solid));
         var legend = pc.First<Legend>(); pc.Remove(legend); pc.Add(new Legend() { Location = new PointF(.9f, .88f), Anchor = new PointF(1, 1) });
     }
     pc.Axes.XAxis.Label.Font = font;
