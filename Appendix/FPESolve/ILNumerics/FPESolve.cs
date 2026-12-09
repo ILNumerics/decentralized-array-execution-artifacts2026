@@ -107,8 +107,14 @@ void measure(string filename, double measureID, Func<Array<complex>> action, Arr
 
 static string getSystemInfo() {
     if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-        return @$"{RuntimeInformation.OSDescription}: {Settings.WMIInfo.RamInstalledBytes / (1 << 30)} GB RAM, {Settings.WMIInfo.Processors[0].NumberOfCores}  cores
+        try {
+            return @$"{RuntimeInformation.OSDescription}: {Settings.WMIInfo.RamInstalledBytes / (1 << 30)} GB RAM, {Settings.WMIInfo.Processors[0].NumberOfCores}  cores
 {Settings.WMIInfo.Processors[0].Name}";
+        } catch {   // WMI not accessible (e.g. accounts without the rights): registry and runtime info
+            var cpu = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", null) as string ?? "Unknown CPU";
+            return @$"{RuntimeInformation.OSDescription}: {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1 << 30)} GB RAM, {Environment.ProcessorCount}  logical cores
+{cpu.Trim()}";
+        }
     } else {
         var cpu = File.ReadLines("/proc/cpuinfo").FirstOrDefault(l => l.StartsWith("model name", StringComparison.OrdinalIgnoreCase))?.Split(':', 2)[1].Trim() ?? "Unknown CPU";
         return @$"{RuntimeInformation.OSDescription}: {GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1 << 30)} GB RAM, {Environment.ProcessorCount}  cores

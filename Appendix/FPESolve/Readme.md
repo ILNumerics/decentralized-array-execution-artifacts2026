@@ -66,7 +66,7 @@ The benchmark places its results into a new folder `Appendix\FPESolve\result`:
 ## Results: ILNumerics 7.4.102
 
 NuGet packages 7.4.102, `N = 200`. Each variant runs in a process of its own (`FPESOLVE_VARIANTS=<ID>`): 10 s warm-up,
-then 10 s measurement; 3 processes per variant and LAPACK setting, run interleaved (rounds with rotated variant orders,
+then 10 s measurement (iln_server: 15 s); 3 processes per variant and LAPACK setting, run interleaved (rounds with rotated variant orders,
 the LAPACK settings alternating). Median over all samples of the 3 processes; the medians of the single processes in
 brackets. `combine_rounds.py` joins the processes' `values.csv` for the plots (the samples of process 2 follow those of
 process 1, etc.).
@@ -75,6 +75,8 @@ process 1, etc.).
 |---|---|---|---|---|---|---|
 | ILN25: i7-12700K (12 cores), Intel UHD 770 (no fp64), Windows 11 | .NET 10.0.12 | managed, 1 thread | 2773 ms [2779, 2773, 2726] | 264 ms [261, 266, 262] | 266 ms [260, 269, 268] | 268 ms [270, 263, 264] |
 | ILN25: i7-12700K (12 cores), Intel UHD 770 (no fp64), Windows 11 | .NET 10.0.12 | MKL, default threads | 1384 ms [1366, 1403, 1386] | 162 ms [163, 161, 164] | 383 ms [441, 464, 241] | 420 ms [411, 342, 497] |
+| iln_server: AMD FX-6300 (6 cores), AMD Radeon R7 370 (driver 22.19.157.3), Windows 8.1 | .NET 6.0.36 (self-contained) | managed, 1 thread | 10712 ms [10723, 10712, 10638] | 2922 ms [2939, 2933, 2882] | 2844 ms [2836, 2827, 2860] | 2881 ms [2863, 2836, 2965] |
+| iln_server: AMD FX-6300 (6 cores), AMD Radeon R7 370 (driver 22.19.157.3), Windows 8.1 | .NET 6.0.36 (self-contained) | MKL, default threads | 6118 ms [6114, 6090, 6207] | 1887 ms [1888, 1907, 1876] | 2256 ms [2319, 2256, 2221] | 2254 ms [2271, 2189, 2254] |
 
 * `Parallel.For` runs MKL single threaded inside each loop body (`AdaptiveBlasThreads.Enter(1)` / `Exit()`, the thread
   local MKL setting of 7.4.102); without it, MKL's own threads in each of the parallel bodies oversubscribe the cores.
@@ -82,10 +84,13 @@ process 1, etc.).
   Accelerator variant scattered between 150 and 2000 ms (~165 ms as the first variant of its process).
 * With MKL, the Accelerator varies between processes (host: 241 vs. 441 / 464 ms; auto: 342 - 497 ms).
 * On ILN25 the only GPU (UHD 770) has no fp64 support: the complex double work of the auto variant stays on the host CPU.
+* On iln_server the auto variant runs about as fast as host only: the R7 370 (Pitcairn) has fp64 at 1/16 of its fp32 rate.
+* With MKL, the Accelerator on ILN25 loses time to MKL's OpenMP threads waiting actively (spin) after each call: with
+  `KMP_BLOCKTIME=0` host (DeviceID = 0) took 258 / 284 ms instead of 402 / 416 ms (2 processes each, a development build of 2026-12-09).
 
 <img src="result_7.4.102/ILN25_managed/FPESolve.svg" alt="FPESolve 7.4.102, ILN25, managed LAPACK" width="100%">
 
-Plots: [ILN25, managed LAPACK](result_7.4.102/ILN25_managed/FPESolve.svg), [ILN25, MKL](result_7.4.102/ILN25_mkl/FPESolve.svg).
+Plots: [ILN25, managed LAPACK](result_7.4.102/ILN25_managed/FPESolve.svg), [ILN25, MKL](result_7.4.102/ILN25_mkl/FPESolve.svg), [iln_server, managed LAPACK](result_7.4.102/iln_server_managed/FPESolve.svg), [iln_server, MKL](result_7.4.102/iln_server_mkl/FPESolve.svg).
 Earlier result: [7.4.100](result_7.4.100/FPESolve.svg) (ILN25, managed LAPACK, all variants in 1 process, 5 s warm-up,
 15 s: sequential 2761 ms, Accelerator (host) 287 ms, `Parallel.For` 276 ms).
 
