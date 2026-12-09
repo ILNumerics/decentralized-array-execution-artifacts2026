@@ -40,10 +40,20 @@ namespace FPESolve
             Array<complex> resultBuffer = zeros<complex>(ResultLength, n);
             Parallel.For(0, n, i =>
             {
-                using (Scope.Enter())
+                // MKL single threaded inside the parallel bodies (no oversubscription of the cores): thread local setting
+                // (since 7.4.102), restored at Exit; other threads and later code keep their MKL thread count
+                bool counted = ILNumerics.Core.Native.AdaptiveBlasThreads.Enter(1);
+                try
                 {
-                    Array<complex> result = SolveFPE_Seq(wt.GetValue(i), KsiAc, KsiDc, Sigma, HarmonicsCount, TermsCount);
-                    resultBuffer[full, i] = result;
+                    using (Scope.Enter())
+                    {
+                        Array<complex> result = SolveFPE_Seq(wt.GetValue(i), KsiAc, KsiDc, Sigma, HarmonicsCount, TermsCount);
+                        resultBuffer[full, i] = result;
+                    }
+                }
+                finally
+                {
+                    if (counted) ILNumerics.Core.Native.AdaptiveBlasThreads.Exit();
                 }
             });
             return resultBuffer;

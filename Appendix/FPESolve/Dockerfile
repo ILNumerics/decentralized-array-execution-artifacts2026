@@ -8,7 +8,7 @@ COPY ILNumerics/ILNumerics_deploy/ ./ILNumerics/ILNumerics_deploy/
 
 WORKDIR /FPESolve/ILNumerics
 RUN dotnet restore FPESolve.csproj
-RUN dotnet publish FPESolve.csproj -c Release -o /FPESolve/ILNumerics/publish/Release/net10.0/ --no-restore
+RUN dotnet publish FPESolve.csproj -c Release -f net10.0 -o /FPESolve/ILNumerics/publish/Release/net10.0/ --no-restore
 
 # libgdiplus: plot export (GDIDriver)
 RUN apt-get update && \
