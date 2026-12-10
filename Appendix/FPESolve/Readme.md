@@ -87,6 +87,13 @@ process 1, etc.).
 * On iln_server the auto variant runs about as fast as host only: the R7 370 (Pitcairn) has fp64 at 1/16 of its fp32 rate.
 * With MKL, the Accelerator on ILN25 loses time to MKL's OpenMP threads waiting actively (spin) after each call: with
   `KMP_BLOCKTIME=0` host (DeviceID = 0) took 258 / 284 ms instead of 402 / 416 ms (2 processes each, a development build of 2026-12-09).
+* Cause of the slow Accelerator with MKL (found 2026-12-10): the loop batching of the development builds solves the
+  pages of a strip (one 71 x 71 system per sample) in an internal `Parallel.For`. Only its calling thread had the thread
+  local MKL count of 1; its helper threads used the global count, so each small page forked a team of all 12 cores (18 % of
+  the MKL calls). Fixed in ILNumerics (MKL single threaded per page, OpenMP blocktime 0 for host runs): FPESolve N = 200,
+  MKL, ILN25, .NET 10.0.12, 2 processes each: host (DeviceID = 0) 394 / 439 -> 225 / 225 ms, auto (DeviceID = null)
+  216 / 234 ms, `Parallel.For` 189 ms. 7.4.102 itself does not batch this loop; its slower MKL runs are the spinning
+  OpenMP threads above.
 
 <img src="result_7.4.102/ILN25_managed/FPESolve.svg" alt="FPESolve 7.4.102, ILN25, managed LAPACK" width="100%">
 
