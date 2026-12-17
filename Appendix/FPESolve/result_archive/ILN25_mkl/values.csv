@@ -1,3 +1,11 @@
+# (header added afterwards from the run notes; the benchmark writes it itself since 2026-12-17)
+# FPESolve values: measurement ID, elapsed time [ms], sample execution time [ms]; IDs: 0 sequential, 1 Accelerator host (DeviceID = 0), 2 Parallel.For, 3 Accelerator auto (DeviceID = null)
+# ILNumerics: 7.4.102 (NuGet)
+# CLR: .NET 10.0.12
+# machine: ILN25: Windows 11, 12th Gen Intel(R) Core(TM) i7-12700K (12 cores); devices: Intel(R) UHD Graphics 770 (no fp64)
+# LAPACK: mkl (MKL from ILNumerics.Core.Native), ILNumerics default thread settings
+# settings: N = 200, warm-up 10 s, measurement 10 s, one process per variant, 3 processes per variant run interleaved (combine_rounds.py)
+# date: 2026-12-08
 0, 1292.3756, 1291.5784
 0, 2646.2711, 1352.1584
 0, 3963.6923, 1315.9893

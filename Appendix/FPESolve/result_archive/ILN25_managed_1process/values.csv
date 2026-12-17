@@ -1,3 +1,10 @@
+# (header added afterwards from the run notes; the benchmark writes it itself since 2026-12-17)
+# FPESolve values: measurement ID, elapsed time [ms], sample execution time [ms]; IDs: 0 sequential, 1 Accelerator host (DeviceID = 0), 2 Parallel.For, 3 Accelerator auto (DeviceID = null)
+# ILNumerics: 7.4.100 (NuGet)
+# machine: ILN25: Windows 11, 12th Gen Intel(R) Core(TM) i7-12700K (12 cores); devices: Intel(R) UHD Graphics 770 (no fp64)
+# LAPACK: managed (ManagedLAPACK), Settings.MaxNumberThreads 1
+# settings: N = 200, warm-up 5 s, measurement 15 s, all variants in 1 process
+# date: 2026-12-01
 0, 2773.0328, 2772.3539
 0, 5543.9399, 2768.5531
 0, 8325.8172, 2780.5395

@@ -16,7 +16,8 @@ using static ILNumerics.ILMath;
  *   3: as 1, automatic device selection (ILNumerics.Core.Segments.ExecutionContext.Default.DeviceID = null: host and OpenCL devices)
  * Variant 1 runs on the host only (DeviceID = 0, fixed device, the product default).
  * Each variant runs for MeasureTimeSpanSeconds after a warm-up; results are checked against the baseline.
- * Times go to result/values.csv, the plot to result/FPESolve.svg (.bmp). Delete the result folder to measure again.
+ * Times go to result/values.csv (header lines starting with '#': ILNumerics version, CLR, OS, CPU, devices, LAPACK, settings),
+ * the plot to result/FPESolve.svg (.bmp). Delete the result folder to measure again.
  **/
 //ILN(enabled=false)
 
@@ -28,7 +29,7 @@ int WarmupSeconds = envInt("FPESOLVE_WARMUP_S", 10);
 // measurement order of the variants, e.g. "3,1,2,0" (interleave processes with rotated orders)
 double[] Variants = (Environment.GetEnvironmentVariable("FPESOLVE_VARIANTS") ?? "0,1,2,3").Split(',').Select(double.Parse).ToArray();
 int N = int.TryParse(Environment.GetEnvironmentVariable("FPESOLVE_N"), out var nEnv) && nEnv > 0 ? nEnv : 200;   // frequencies per sample
-var valuesFile = Path.Combine(OutputFolder, "values.csv");  // format: MeasurementID, elapsed time [ms], sample exec time [ms]
+var valuesFile = Path.Combine(OutputFolder, "values.csv");  // format: '#' header lines, then MeasurementID, elapsed time [ms], sample exec time [ms]
 
 System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");  // csv formats on all platforms
 // LAPACK: as in the original application, the managed implementation, single threaded (default, FPESOLVE_LAPACK=managed),
@@ -55,7 +56,9 @@ static int envInt(string name, int def) => int.TryParse(Environment.GetEnvironme
 
 bool tryReadTimes(string filename, out Array<double> result) {
     try {
-        result = csvread<double>(File.ReadAllText(filename));
+        // header lines ('#': version and system information) are not part of the values
+        var lines = File.ReadAllLines(filename).Where(l => !l.TrimStart().StartsWith("#") && l.Trim().Length > 0);
+        result = csvread<double>(string.Join("\r\n", lines));
         Console.WriteLine($"Data read from: {filename}. Size: {result.S}");
         return true;
     } catch {
@@ -66,7 +69,7 @@ bool tryReadTimes(string filename, out Array<double> result) {
 
 void performMeasurements(string filename) {
     Directory.CreateDirectory(OutputFolder);
-    File.WriteAllText(filename, "");
+    File.WriteAllText(filename, runInfo());
 
     Array<complex> reference = FpeSolver.Seq(N);
     foreach (var id in Variants) {
@@ -103,6 +106,36 @@ void measure(string filename, double measureID, Func<Array<complex>> action, Arr
         Console.WriteLine($"FPESolve. ID: {measureID}, {now:F0}, {sw.Elapsed.TotalMilliseconds:F1}");
         File.AppendAllText(filename, FormattableString.Invariant($"{measureID}, {now}, {sw.Elapsed.TotalMilliseconds}\r\n"));
     }
+}
+
+// version and system information of this run: header lines of values.csv ('#')
+string runInfo() {
+    string asmVersion(Type t) {
+        var a = t.Assembly;
+        var v = a.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? a.GetName().Version?.ToString();
+        return $"{a.GetName().Name} {v}";
+    }
+    string tryGet(Func<string> f) { try { return f(); } catch (Exception e) { return $"n/a ({e.GetType().Name})"; } }
+    var sb = new System.Text.StringBuilder();
+    void line(string key, string value) => sb.Append($"# {key}: {value.Replace("\r", " ").Replace("\n", " ")}\r\n");
+    line("FPESolve values", "measurement ID, elapsed time [ms], sample execution time [ms]; IDs: 0 sequential, 1 Accelerator host (DeviceID = 0), 2 Parallel.For, 3 Accelerator auto (DeviceID = null)");
+    line("date (UTC)", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss"));
+    line("ILNumerics", string.Join(", ", new[] { typeof(ILMath), typeof(Array<>), typeof(ILNumerics.F2NET.ManagedLAPACK) }.Select(asmVersion).Distinct()));
+    line("CLR", $"{RuntimeInformation.FrameworkDescription} ({Environment.Version}), {RuntimeInformation.ProcessArchitecture}");
+    line("OS", RuntimeInformation.OSDescription);
+    line("machine", tryGet(getSystemInfo));
+    line("logical processors", Environment.ProcessorCount.ToString());
+    line("devices", tryGet(() => string.Join("; ", ILNumerics.Core.DeviceManagement.DeviceManager.GetDevices().Select(d => d.ToString()))));
+    line("LAPACK", $"{LapackMode} ({ILMath.Lapack.GetType().Name}), Settings.MaxNumberThreads {Settings.MaxNumberThreads}, MKL threads thread local: {tryGet(() => ILNumerics.Core.Native.AdaptiveBlasThreads.ThreadLocal.ToString())}");
+    line("settings", $"N = {N}, warm-up {WarmupSeconds} s, measurement {MeasureTimeSpanSeconds} s per variant, variants {string.Join(",", Variants)}");
+    var env = Environment.GetEnvironmentVariables().Keys.OfType<string>()
+        .Where(k => k.StartsWith("FPESOLVE_") || k.StartsWith("ILN_") || k.StartsWith("MKL_") || k.StartsWith("KMP_") || k.StartsWith("OMP_"))
+        // never license keys, tokens, passwords; no local paths
+        .Where(k => k != "FPESOLVE_OUT" && !new[] { "KEY", "LICENSE", "TOKEN", "SECRET", "PASSWORD", "PWD" }.Any(x => k.ToUpperInvariant().Contains(x)))
+        .OrderBy(k => k).Select(k => $"{k}={Environment.GetEnvironmentVariable(k)}");
+    line("environment", string.Join(" ", env));
+    return sb.ToString();
 }
 
 static string getSystemInfo() {

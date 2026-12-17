@@ -11,6 +11,10 @@ The benchmark compares these ways of executing the identical numerical code (see
 * **manual `Parallel.For`** (ID 2): the loop parallelized by hand over the frequencies,
 * **ILNumerics Accelerator, auto (DeviceID = null)** (ID 3): as ID 1, with automatic device selection (`DeviceID = null`: host CPU and OpenCL devices).
 
+The benchmark produces a plot similar to the following (latest committed result: ILNumerics 7.4.102, ILN25, managed LAPACK,
+see [Results](#results-ilnumerics-74102) below):
+![FPESolve.svg](result_archive/ILN25_managed/FPESolve.svg)
+
 LAPACK (`FPESOLVE_LAPACK`): `managed` (default) is the managed implementation (`ILNumerics.F2NET.ManagedLAPACK`) with
 `Settings.MaxNumberThreads = 1`, as in the original application; `mkl` uses ILNumerics' default LAPACK (MKL, from
 `ILNumerics.Core.Native`) with ILNumerics' default thread settings. The results of all variants are checked against the baseline.
@@ -18,7 +22,8 @@ LAPACK (`FPESOLVE_LAPACK`): `managed` (default) is the managed implementation (`
 ## Benchmark Structure
 Everything is handled from `ILNumerics\FPESolve.csproj`. By default all variants run in one process (for published
 results: one process per variant, see below). Each variant runs a 10 s warm-up and is then measured
-for 15 s. The time of each sample is written to `result\values.csv`; afterwards the plot is generated from it
+for 15 s. The time of each sample is written to `result\values.csv`, after header lines with the ILNumerics version and the
+system information of the run; afterwards the plot is generated from it
 and the median of each variant is written to `result\medians.csv`.
 
 Environment variables: `FPESOLVE_N` (frequencies per sample, default 200), `FPESOLVE_LAPACK` (`managed` / `mkl`),
@@ -59,7 +64,8 @@ copy the folder and run `FPESolve.exe` with `FPESOLVE_OUT` set.
 
 ## Results
 The benchmark places its results into a new folder `Appendix\FPESolve\result`:
-* values.csv - measurement values (measurement ID, elapsed time [ms], sample execution time [ms]); ID 0: sequential, 1: Accelerator, host (DeviceID = 0), 2: `Parallel.For`, 3: Accelerator, auto (DeviceID = null)
+* values.csv - header lines starting with `#` (date, ILNumerics version, CLR, OS, CPU, devices, LAPACK, settings, `FPESOLVE_*` /
+  `ILN_*` / `MKL_*` / `KMP_*` / `OMP_*` environment variables), then the measurement values (measurement ID, elapsed time [ms], sample execution time [ms]); ID 0: sequential, 1: Accelerator, host (DeviceID = 0), 2: `Parallel.For`, 3: Accelerator, auto (DeviceID = null)
 * medians.csv - median sample execution time per variant
 * FPESolve.bmp and FPESolve.svg - the plot
 
@@ -90,16 +96,18 @@ process 1, etc.).
 * Cause of the slow Accelerator with MKL (found 2026-12-10): the loop batching of the development builds solves the
   pages of a strip (one 71 x 71 system per sample) in an internal `Parallel.For`. Only its calling thread had the thread
   local MKL count of 1; its helper threads used the global count, so each small page forked a team of all 12 cores (18 % of
-  the MKL calls). Fixed in ILNumerics (MKL single threaded per page, OpenMP blocktime 0 for host runs): FPESolve N = 200,
+  the MKL calls). Fixed in ILNumerics (MKL single threaded on every thread running a page): FPESolve N = 200,
   MKL, ILN25, .NET 10.0.12, 2 processes each: host (DeviceID = 0) 394 / 439 -> 225 / 225 ms, auto (DeviceID = null)
-  216 / 234 ms, `Parallel.For` 189 ms. 7.4.102 itself does not batch this loop; its slower MKL runs are the spinning
-  OpenMP threads above.
+  216 / 234 ms, `Parallel.For` 189 ms. With this fix `KMP_BLOCKTIME=0` made no difference (host 245 / 230 / 220 vs.
+  228 / 247 / 220 ms): the blocktime result above was a symptom of the oversubscribed pages. 7.4.102 itself does not batch
+  this loop; why its MKL runs are slower than `Parallel.For` is not measured (assumed: the same nested MKL teams).
 
-<img src="result_7.4.102/ILN25_managed/FPESolve.svg" alt="FPESolve 7.4.102, ILN25, managed LAPACK" width="100%">
-
-Plots: [ILN25, managed LAPACK](result_7.4.102/ILN25_managed/FPESolve.svg), [ILN25, MKL](result_7.4.102/ILN25_mkl/FPESolve.svg), [iln_server, managed LAPACK](result_7.4.102/iln_server_managed/FPESolve.svg), [iln_server, MKL](result_7.4.102/iln_server_mkl/FPESolve.svg).
-Earlier result: [7.4.100](result_7.4.100/FPESolve.svg) (ILN25, managed LAPACK, all variants in 1 process, 5 s warm-up,
+Plots: [ILN25, managed LAPACK](result_archive/ILN25_managed/FPESolve.svg), [ILN25, MKL](result_archive/ILN25_mkl/FPESolve.svg), [iln_server, managed LAPACK](result_archive/iln_server_managed/FPESolve.svg), [iln_server, MKL](result_archive/iln_server_mkl/FPESolve.svg).
+Earlier result: [7.4.100](result_archive/ILN25_managed_1process/FPESolve.svg) (ILN25, managed LAPACK, all variants in 1 process, 5 s warm-up,
 15 s: sequential 2761 ms, Accelerator (host) 287 ms, `Parallel.For` 276 ms).
+
+All results are in `result_archive` (one folder per machine and LAPACK setting); the header of each `values.csv` names
+the ILNumerics version and the system it was measured on.
 
 ## Repeating the experiment / Re-Run
 Re-running the project only re-creates the plot. To trigger a new *measurement*, delete the `result` folder.

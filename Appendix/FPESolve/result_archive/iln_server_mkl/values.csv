@@ -1,3 +1,11 @@
+# (header added afterwards from the run notes; the benchmark writes it itself since 2026-12-17)
+# FPESolve values: measurement ID, elapsed time [ms], sample execution time [ms]; IDs: 0 sequential, 1 Accelerator host (DeviceID = 0), 2 Parallel.For, 3 Accelerator auto (DeviceID = null)
+# ILNumerics: 7.4.102 (NuGet)
+# CLR: .NET 6.0.36 (self-contained)
+# machine: iln_server: Windows 8.1, AMD FX-6300 (6 cores); devices: AMD Radeon R7 370 (driver 22.19.157.3)
+# LAPACK: mkl (MKL from ILNumerics.Core.Native), ILNumerics default thread settings
+# settings: N = 200, warm-up 10 s, measurement 15 s, one process per variant, 3 processes per variant run interleaved (combine_rounds.py)
+# date: 2026-12-09
 0, 6117.513, 6113.6281
 0, 12273.9322, 6151.7238
 0, 18382.5805, 6104.989
